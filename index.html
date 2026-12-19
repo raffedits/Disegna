@@ -11,7 +11,7 @@
 :root[data-theme="dark"]{--bg:#141218;--surf:#211f26;--surf2:#2b2930;--on:#e6e0e9;--pri:#d0bcff;--onpri:#381e72;--pc:#4f378b;--onpc:#eaddff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--on);font:500 13px system-ui,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#cv{position:fixed;top:0;left:0;width:100%;height:100%;touch-action:none;display:block}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .bar{position:fixed;left:50%;transform:translateX(-50%);background:var(--surf);border-radius:28px;box-shadow:var(--sh);display:flex;align-items:center;gap:2px;padding:6px;z-index:5}
@@ -30,7 +30,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .mob #z{min-width:52px;height:44px}
 .mob #fab{margin:0 0 0 4px;width:40px;height:40px}
 .mob .zb{display:none}
-.mob .sh{left:50%;right:auto;top:50%;bottom:auto;width:min(92vw,360px);border-radius:28px;padding:20px;transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none}
+.mob .sh{left:50%;right:auto;top:50%;bottom:auto;width:360px;max-width:92vw;border-radius:28px;padding:20px;transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none}
 .mob .sh.open{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
 .mob #sw{grid-template-columns:repeat(6,1fr);gap:12px}
 .mob .grab{display:none}
@@ -39,11 +39,11 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--pri);margin-left:
 select,.btn{font:inherit;background:var(--surf2);color:var(--on);border:0;border-radius:16px;padding:10px 14px;margin-left:auto}
 .btn{margin:0;flex:1}
 output{min-width:40px;text-align:right}
-#scrim{position:fixed;inset:0;z-index:8;display:none}
+#scrim{position:fixed;top:0;left:0;right:0;bottom:0;z-index:8;display:none}
 #scrim.open{display:block}
 .grab{width:36px;height:4px;border-radius:2px;background:var(--on);opacity:.3;margin:-6px auto 14px}
 #sw{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
-.s{aspect-ratio:1;border-radius:50%;border:2px solid #0003}
+.s{height:0;padding:0 0 100%;border-radius:50%;border:2px solid #0003}
 .s.sel{outline:3px solid var(--pri);outline-offset:2px}
 .row{display:flex;align-items:center;gap:14px;margin-top:18px}
 input[type=range]{flex:1;accent-color:var(--pri);height:32px}
@@ -52,6 +52,9 @@ input[type=color]{width:44px;height:44px;border:0;border-radius:50%;padding:0;ba
 #pv i{display:block;border-radius:50%}
 .lb{opacity:.7;min-width:62px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);background:var(--on);color:var(--bg);padding:10px 16px;border-radius:16px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:7;white-space:nowrap}
+.bar>*+*{margin-left:2px}
+.row>*+*{margin-left:14px}
+.mob .bar>*+*{margin-left:0}
 </style>
 </head>
 <body>
@@ -96,7 +99,7 @@ let S=Object.assign({grid:0,snap:0,off:0,stab:0,ew:16,a:100,shape:'rect',th:'aut
 const save=()=>{try{localStorage.s=JSON.stringify(S)}catch(e){}};
 let fillT=null,xw=0,tool='pen',color='#000000',width=6,strokes=[],hist=[[]],hi=0,cur=null,v={x:0,y:0,s:1},dpr=1,pts=new Map(),g=null,panning=false,dirty=false,raf=0;
 function size(){const r=cv.getBoundingClientRect();VW=r.width||innerWidth;VH=r.height||innerHeight;dpr=window.devicePixelRatio||1;cv.width=VW*dpr;cv.height=VH*dpr;const m=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<700||innerWidth<640;if(m!==mob){mob=m;document.documentElement.classList.toggle('mob',m);buildSw()}req()}
-addEventListener('resize',size);new ResizeObserver(size).observe(cv);
+addEventListener('resize',size);window.ResizeObserver&&new ResizeObserver(size).observe(cv);
 const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 const W=(x,y)=>({x:(x-v.x)/v.s,y:(y-v.y)/v.s});
 function drawS(s){const p=s.p;ctx.globalAlpha=xw?1:(s.a||100)/100;ctx.strokeStyle=s.c;ctx.lineWidth=s.w+xw;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();
@@ -163,8 +166,8 @@ function hit(s,p,r){const q=s.p,t=r+s.w/2;if(q.length==1)return Math.hypot(q[0].
 function dense(q,h){const o=[q[0]];for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i],n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/h);for(let j=1;j<=n;j++)o.push({x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n})}return o}
 function erase(p){const r=S.ew/2/v.s,o=[];let ch=0;
 for(const s of strokes){if(s.f||!hit(s,p,r)){o.push(s);continue}ch=1;if(s.p.length==1)continue;
-const t=r+s.w/2;let c=[];for(const z of dense(s.p,Math.max(r/3,.4/v.s))){if(Math.hypot(z.x-p.x,z.y-p.y)<t){if(c.length>1)o.push({...s,p:c,k:'L'});c=[]}else c.push(z)}
-if(c.length>1)o.push({...s,p:c,k:'L'})}
+const t=r+s.w/2;let c=[];for(const z of dense(s.p,Math.max(r/3,.4/v.s))){if(Math.hypot(z.x-p.x,z.y-p.y)<t){if(c.length>1)o.push(Object.assign({},s,{p:c,k:'L'}));c=[]}else c.push(z)}
+if(c.length>1)o.push(Object.assign({},s,{p:c,k:'L'}))}
 if(ch){strokes=o;dirty=true;req()}}
 function overlay(){if(!ptr)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=1.5;ctx.strokeStyle=tool=='eraser'?'#e53935':'#6750a4';ctx.beginPath();
 if(tool=='eraser'){ctx.arc(ptr.x,ptr.y,S.ew/2,0,7);ctx.stroke();return}
